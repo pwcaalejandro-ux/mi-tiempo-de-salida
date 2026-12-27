@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b32">
+<title>Mi tiempo de salida</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1715;--panel:#142723;--green:#38c98a;--muted:#a9bbb4}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#1c4136 0,#0b1715 55%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f4faf7;display:grid;place-items:center;padding:20px}
+main{width:min(100%,440px);background:rgba(20,39,35,.96);border:1px solid #31564a;border-radius:26px;padding:26px;box-shadow:0 20px 60px #0006}
+.eyebrow{color:var(--green);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.76rem}
+h1{font-size:1.8rem;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 24px}
+.time{font-size:3.1rem;font-weight:800;letter-spacing:-.05em;text-align:center;margin:8px 0}
+.date{text-align:center;color:var(--muted);font-size:.9rem}
+.result{margin:24px 0;background:#0d1c18;border:1px solid #31564a;border-radius:20px;padding:22px 14px;text-align:center}
+.result small{display:block;color:var(--muted);letter-spacing:.1em;font-weight:700}
+.remaining{font-size:2.25rem;font-weight:800;color:var(--green);margin:8px 0}
+.status{color:var(--muted);font-size:.95rem}
+.details{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #31564a;padding-top:16px;margin-top:18px}
+.details div{flex:1}.details span{display:block;color:var(--muted);font-size:.8rem}.details strong{font-size:1.05rem}
+label{display:block;color:var(--muted);font-size:.9rem;margin:0 0 8px}
+input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #45675c;background:#0d1c18;color:#fff;font:inherit;font-size:1.05rem}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{color:var(--muted);font-size:.82rem;line-height:1.5;margin:18px 0 0}
+button{width:100%;margin-top:18px;border:0;border-radius:12px;padding:13px;background:var(--green);color:#062016;font-weight:800;font-size:1rem}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Mi jornada laboral</div>
+  <h1>¿Cuánto falta para salir?</h1>
+  <p class="sub">El cálculo se actualiza automáticamente con la hora de tu teléfono.</p>
+  <div class="time" id="clock">--:--:--</div>
+  <div class="date" id="today"></div>
+  <section class="result" aria-live="polite">
+    <small id="resultLabel">TIEMPO QUE TE RESTA</small>
+    <div class="remaining" id="remaining">Calculando…</div>
+    <div class="status" id="status">Salida programada: 10:00 p. m.</div>
+    <div class="details">
+      <div><span>Entrada</span><strong id="entryText">8:30 a. m.</strong></div>
+      <div><span>Salida</span><strong id="exitText">10:00 p. m.</strong></div>
+    </div>
+  </section>
+  <div class="settings">
+    <div><label for="entry">Hora de entrada</label><input id="entry" type="time" value="08:30"></div>
+    <div><label for="exit">Hora de salida</label><input id="exit" type="time" value="22:00"></div>
+  </div>
+  <button id="reset" type="button">Restablecer mi horario</button>
+  <p class="note">Mantén esta página guardada en tu teléfono. Si cambias el horario, el contador se ajustará automáticamente.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(v)=>{let [h,m]=v.split(':').map(Number);let suffix=h>=12?'p. m.':'a. m.';let hh=h%12||12;return `${hh}:${String(m).padStart(2,'0')} ${suffix}`};
+function update(){
+ const now=new Date();
+ $('clock').textContent=new Intl.DateTimeFormat('es-NI',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
+ $('today').textContent=new Intl.DateTimeFormat('es-NI',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+ const [eh,em]=$('entry').value.split(':').map(Number),[xh,xm]=$('exit').value.split(':').map(Number);
+ $('entryText').textContent=fmt($('entry').value);$('exitText').textContent=fmt($('exit').value);
+ const start=eh*60+em,end=xh*60+xm,current=now.getHours()*60+now.getMinutes();
+ let remaining=end-current;
+ if(end<=start && current<start) remaining=(end+1440)-current;
+ if(end<=start && current>=start) remaining=(end+1440)-current;
+ if(end>start && current>end){$('resultLabel').textContent='JORNADA FINALIZADA';$('remaining').textContent='¡Ya saliste!';$('status').textContent='Tu horario de hoy ya terminó.';return;}
+ if(remaining<=0){$('resultLabel').textContent='TIEMPO QUE TE RESTA';$('remaining').textContent='¡Hora de salida!';$('status').textContent='Has llegado a tu hora de salida.';return;}
+ $('resultLabel').textContent='TIEMPO QUE TE RESTA';
+ const h=Math.floor(remaining/60),m=remaining%60;
+ $('remaining').textContent=`${h} h ${String(m).padStart(2,'0')} min`;
+ $('status').textContent='Sigue adelante, ya falta menos.';
+}
+$('entry').addEventListener('input',update);$('exit').addEventListener('input',update);
+$('reset').addEventListener('click',()=>{$('entry').value='08:30';$('exit').value='22:00';update();});
+update();setInterval(update,1000);
+</script>
+</body>
+</html>
